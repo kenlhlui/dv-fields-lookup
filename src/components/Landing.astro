@@ -52,7 +52,8 @@ const asterisk = "before:translate-y-0.5 before:text-background before:content-[
 		</p>
 	</div>
 
-	<div class="space-y-5">
+	<!-- Left out on phones, where it would push the search far down; the block filters lead to the same places. -->
+	<div class="space-y-5 max-sm:hidden">
 		<div class="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-2">
 			<h2 class="text-lg font-semibold">{t('landing.fieldMap', { count: fields.length })}</h2>
 			<ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
