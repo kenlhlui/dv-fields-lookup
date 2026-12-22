@@ -16,9 +16,11 @@ export function countByPriority(fields: MetadataField[], priority: Priority): nu
   return fields.filter((field) => getPriority(field) === priority).length;
 }
 
-// Text colours, so callers paint with bg-current or border-current. Same hues as the card badges.
+// Text colours, so callers paint with bg-current or border-current. U of T brand colours: Warm Red,
+// U of T Blue (Cool Blue on dark, where U of T Blue is too dark to see) and Cool Gray.
+// https://brand.utoronto.ca/document/13#/colours/colours
 export const priorityColor: Record<Priority, string> = {
-  Required: 'text-[#cf222e] dark:text-[#f85149]',
-  Recommended: 'text-[#1a7f37] dark:text-[#3fb950]',
-  Optional: 'text-[#656d76] dark:text-[#9198a1]',
+  Required: 'text-[#DC4633]',
+  Recommended: 'text-[#1E3765] dark:text-[#6FC7EA]',
+  Optional: 'text-[#D0D1C9]',
 };
