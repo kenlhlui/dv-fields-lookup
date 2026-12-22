@@ -2,10 +2,13 @@ import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 
 import { FieldCard } from '@/components/dictionary/FieldCard';
+import { FieldGlance } from '@/components/dictionary/FieldGlance';
 import { Separator } from '@/components/ui/separator';
 import { plural, useTranslations, type Lang } from '@/i18n/utils';
-import type { MetadataBlock, MetadataField } from '@/lib/metadata';
+import type { Priority } from '@/lib/bestPracticeTiers';
+import { groupByParent, type FieldGroup, type MetadataBlock, type MetadataField } from '@/lib/metadata';
 import { getVisibleFields, type SearchBlock } from '@/lib/search';
+import type { View } from '@/lib/urlFilters';
 import { cn } from '@/lib/utils';
 
 interface MetadataBlockSectionProps {
@@ -17,27 +20,9 @@ interface MetadataBlockSectionProps {
   similar?: boolean;
   // h3 when nested under an "Exact matches" / "Similar matches" h2; compounds and cards follow one below.
   headingLevel?: 2 | 3;
-}
-
-interface FieldGroup {
-  parent?: string;
-  fields: MetadataField[];
-}
-
-// Compound fields are flattened away in the data (each child becomes its own field), so their
-// children are regrouped here under the parent's display name — otherwise e.g. the four Author
-// sub-fields read as unrelated top-level fields. Fields keep their source order, which puts a
-// compound's children next to each other, so consecutive runs are all that need grouping.
-function groupByParent(fields: MetadataField[]): FieldGroup[] {
-  return fields.reduce<FieldGroup[]>((groups, field) => {
-    const current = groups.at(-1);
-    if (current && current.parent === field.parent) {
-      current.fields.push(field);
-    } else {
-      groups.push({ parent: field.parent, fields: [field] });
-    }
-    return groups;
-  }, []);
+  view?: View;
+  // The columns the glance view shows; narrowed when a priority filter is on.
+  shownPriorities?: readonly Priority[];
 }
 
 export function MetadataBlockSection({
@@ -47,6 +32,8 @@ export function MetadataBlockSection({
   lang,
   similar = false,
   headingLevel = 2,
+  view = 'cards',
+  shownPriorities,
 }: MetadataBlockSectionProps) {
   const t = useTranslations(lang);
   const [open, setOpen] = useState(true);
@@ -119,37 +106,47 @@ export function MetadataBlockSection({
       </div>
       <div id={fieldsId} hidden={!open} className="space-y-6">
         <Separator />
-        <div className="space-y-4">
-          {groups.map((group) => {
-            const headingId = `${idPrefix}compound-${result.block.id}-${group.fields[0].id}`;
-            return group.parent ? (
-              <section
-                key={group.fields[0].id}
-                aria-labelledby={headingId}
-                className="space-y-3 rounded-lg border border-dashed bg-muted/30 p-4"
-              >
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <CompoundHeading id={headingId} className="font-semibold">
-                    {group.parent}
-                  </CompoundHeading>
-                  <p className="text-sm text-muted-foreground">
-                    {t('block.compound', {
-                      count: group.fields.length,
-                      word: plural(t, group.fields.length, 'count.subfield.one', 'count.subfield.other'),
-                    })}
-                  </p>
+        {view === 'glance' ? (
+          <FieldGlance
+            fields={fields}
+            shownPriorities={shownPriorities}
+            onSelect={(field, opener) => onSelectField(result.block, field, opener)}
+            lang={lang}
+            headingLevel={(headingLevel + 1) as 3 | 4}
+          />
+        ) : (
+          <div className="space-y-4">
+            {groups.map((group) => {
+              const headingId = `${idPrefix}compound-${result.block.id}-${group.fields[0].id}`;
+              return group.parent ? (
+                <section
+                  key={group.fields[0].id}
+                  aria-labelledby={headingId}
+                  className="space-y-3 rounded-lg border border-dashed bg-muted/30 p-4"
+                >
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <CompoundHeading id={headingId} className="font-semibold">
+                      {group.parent}
+                    </CompoundHeading>
+                    <p className="text-sm text-muted-foreground">
+                      {t('block.compound', {
+                        count: group.fields.length,
+                        word: plural(t, group.fields.length, 'count.subfield.one', 'count.subfield.other'),
+                      })}
+                    </p>
+                  </div>
+                  {cards(group)}
+                </section>
+              ) : (
+                // Same padding as a compound group, minus the visible box, so standalone
+                // cards line up with grouped ones instead of sitting 1rem wider.
+                <div key={group.fields[0].id} className="rounded-lg border border-transparent p-4">
+                  {cards(group)}
                 </div>
-                {cards(group)}
-              </section>
-            ) : (
-              // Same padding as a compound group, minus the visible box, so standalone
-              // cards line up with grouped ones instead of sitting 1rem wider.
-              <div key={group.fields[0].id} className="rounded-lg border border-transparent p-4">
-                {cards(group)}
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );

@@ -1,0 +1,162 @@
+---
+import type { MarkdownInstance } from 'astro';
+
+import { FieldCard } from '@/components/dictionary/FieldCard';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { defaultLang } from '@/i18n/ui';
+import { plural, useTranslations, type Lang } from '@/i18n/utils';
+import { countByPriority, getPriority, priorities, priorityColor } from '@/lib/bestPracticeTiers';
+import type { MetadataBlock } from '@/lib/metadata';
+
+interface Props {
+	blocks: MetadataBlock[];
+	lang: Lang;
+}
+
+const { blocks, lang } = Astro.props;
+const t = useTranslations(lang);
+const fields = blocks.flatMap((block) => block.fields);
+
+// One file per section and locale; a file a locale doesn't have falls back to English.
+const pages = import.meta.glob<MarkdownInstance<{}>>('/src/content/landing/*/*.md', { eager: true });
+const page = (name: string) =>
+	(pages[`/src/content/landing/${lang}/${name}.md`] ?? pages[`/src/content/landing/${defaultLang}/${name}.md`]).Content;
+const ReadAField = page('read-a-field');
+const audiences = [page('depositing'), page('reviewing')];
+
+// Between them, these two show every label the text explains.
+const examples = [
+	fields.find((field) => field.required),
+	fields.find((field) => field.repeatable && field.recommendation === 'Recommended'),
+].filter((field) => field !== undefined);
+
+const cell = 'flex size-4 items-center justify-center rounded-sm text-sm leading-none font-semibold';
+// An asterisk on required squares, so they don't rely on colour.
+const asterisk = "before:translate-y-0.5 before:text-background before:content-['*']";
+
+const prose =
+	'max-w-2xl text-muted-foreground [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4 [&_h3]:font-semibold [&_h3]:text-foreground';
+---
+
+<section class="grid gap-x-16 gap-y-12 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+	<div class="space-y-6">
+		<!-- Links to the page without its query string, so clicking the title clears the search and filters. -->
+		<h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+			<a href={Astro.url.pathname}>{t('site.title')}</a>
+		</h1>
+		<p class="text-lg leading-8 text-muted-foreground">{t('site.description')}</p>
+		<!-- A plain GET form: the dictionary already reads ?q= on load. -->
+		<form action="#find" class="space-y-2">
+			<label for="landing-search" class="font-medium">
+				{t('search.label')}
+			</label>
+			<div class="flex gap-2">
+				<Input id="landing-search" name="q" type="search" className="h-10" />
+				<Button type="submit" className="h-10 px-4">
+					{t('landing.search')}
+				</Button>
+			</div>
+		</form>
+		<ul class="grid grid-cols-3 gap-3">
+			{priorities.map((priority) => (
+				<li class:list={['border-t-3 border-current pt-3', priorityColor[priority]]}>
+					<a
+						href={`?${priority === 'Required' ? 'required=true' : `bestPractice=${priority}`}#find`}
+						class="block text-foreground"
+					>
+						<span class="block text-3xl font-semibold">{countByPriority(fields, priority)}</span>
+						<span class="text-sm underline underline-offset-4">{t(`tier.${priority}`)}</span>
+					</a>
+				</li>
+			))}
+		</ul>
+		<p class="text-sm">
+			<a href="#read" class="underline underline-offset-4">
+				{t('landing.newHere')}
+			</a>
+		</p>
+	</div>
+
+	<div class="space-y-5">
+		<div class="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-2">
+			<h2 class="text-lg font-semibold">{t('landing.fieldMap', { count: fields.length })}</h2>
+			<ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+				{priorities.map((priority) => (
+					<li class="flex items-center gap-1.5">
+						<span
+							aria-hidden="true"
+							class:list={[cell, 'bg-current', priorityColor[priority], priority === 'Required' && asterisk]}
+						></span>
+						{t(`tier.${priority}`)}
+					</li>
+				))}
+				<li class="flex items-center gap-1.5">
+					<span aria-hidden="true" class:list={[cell, 'border border-muted-foreground']}></span>
+					{t('tier.none')}
+				</li>
+			</ul>
+		</div>
+		<ul class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+			{blocks.map((block) => (
+				<li class:list={[block.fields.length > 40 && 'sm:col-span-2']}>
+					<div class="mb-2 flex justify-between gap-3 text-sm">
+						<a href={`?block=${block.id}#find`} class="font-medium underline underline-offset-4">
+							{block.name}
+						</a>
+						<span class="shrink-0 text-muted-foreground">
+							{t('block.fieldCount', {
+								count: block.fields.length,
+								word: plural(t, block.fields.length, 'count.field.one', 'count.field.other'),
+							})}
+						</span>
+					</div>
+					<div aria-hidden="true" class="flex flex-wrap gap-0.75">
+						{block.fields.map((field) => {
+							const priority = getPriority(field);
+							return (
+								<span
+									title={field.name}
+									class:list={[
+										cell,
+										priority ? ['bg-current', priorityColor[priority]] : 'border border-muted-foreground',
+										priority === 'Required' && asterisk,
+									]}
+								></span>
+							);
+						})}
+					</div>
+				</li>
+			))}
+		</ul>
+	</div>
+</section>
+
+<section id="read" aria-labelledby="read-heading" class="space-y-8 border-t py-12">
+	<h2 id="read-heading" class="text-3xl font-semibold tracking-tight">
+		{t('landing.readAField')}
+	</h2>
+	<div class="grid items-start gap-x-16 gap-y-8 lg:grid-cols-2">
+		<div class="space-y-4">
+			{examples.map((field) => (
+				<FieldCard field={field} lang={lang} />
+			))}
+		</div>
+		<div class:list={[prose, '[&_h3]:mt-4 [&_h3]:border-t [&_h3]:pt-4']}>
+			<ReadAField />
+		</div>
+	</div>
+</section>
+
+<section id="start" aria-labelledby="start-heading" class="space-y-8 border-t py-12">
+	<h2 id="start-heading" class="text-3xl font-semibold tracking-tight">
+		{t('landing.whereToStart')}
+	</h2>
+	<div class="grid gap-x-16 gap-y-10 lg:grid-cols-2">
+		{audiences.map((Audience) => (
+			<div class:list={[prose, 'space-y-3 [&_h3]:text-xl [&_li]:border-t [&_li]:py-3 [&_li]:font-medium']}>
+				<Audience />
+			</div>
+		))}
+	</div>
+</section>

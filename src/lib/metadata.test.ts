@@ -64,3 +64,28 @@ it.each(['en', 'zh-hk'] as const)('validates the data source for %s', (lang) => 
   const blocks = buildMetadata(Metadata, overrides, blockDescriptions);
   expect(countFields(blocks)).toBeGreaterThan(blocks.length);
 });
+
+it('requires a compound child only when its parent is required too', () => {
+  const leaf = { description: 'A field.', type: 'TEXT', multiple: false };
+  const compound = (name: string, isRequired: boolean) => ({
+    ...leaf,
+    name,
+    displayName: name,
+    isRequired,
+    childFields: { child: { ...leaf, name: `${name}Name`, displayName: `${name} Name`, isRequired: true } },
+  });
+  const raw = {
+    data: [
+      {
+        name: 'citation',
+        displayName: 'Citation Metadata',
+        fields: { author: compound('author', true), producer: compound('producer', false) },
+      },
+    ],
+  };
+
+  const [author, producer] = buildMetadata(raw, {}, {})[0].fields;
+  expect(author).toMatchObject({ parent: 'author', required: true });
+  expect(author.requiredWithParent).toBeUndefined();
+  expect(producer).toMatchObject({ parent: 'producer', required: false, requiredWithParent: true });
+});

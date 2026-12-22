@@ -10,6 +10,7 @@ The site ships English (`en`, served at `/`) and Traditional Chinese — Hong Ko
 | Site title, description, footer | Yes | `src/i18n/locales/<locale>.json` under the `site.*` keys |
 | Block, facet and best-practice descriptions | Yes | `src/data/<locale>/*.yaml` |
 | Acknowledgements dialog | Yes | `src/content/information.<locale>.md` |
+| Landing page text | Yes | `src/content/landing/<locale>/*.md` |
 | Field names, definitions, controlled vocabulary | **No** | `src/data/metadata.json`, straight from the Dataverse API |
 | `recommendation` values (`Required`/`Recommended`/`Optional`) | **No** | Canonical tokens — see below |
 | Installation name and URLs | **No** | [`src/site.config.ts`](../src/site.config.ts) |
@@ -75,7 +76,9 @@ Using `fr` as an example:
 
     The imports are static on purpose: Astro compiles Markdown to HTML at build time, and a dynamic `import()` built from the locale name would opt out of that and leave the file unprocessed. Miss this step and `pnpm check` fails with `ts(7053)` on `HomePage.astro` — the new locale can't index `informationPages` — so it can't ship silently broken.
 
-5. Create `src/pages/fr/index.astro`:
+5. Optionally create `src/content/landing/fr/` with any of `read-a-field.md`, `depositing.md` and `reviewing.md`. These are the landing page sections, plain Markdown, and need no registering. A file you leave out shows the English one. Links such as `?required=true#find` open the lookup filtered; see [URL parameters](url-parameters.md).
+
+6. Create `src/pages/fr/index.astro`:
 
     ```astro
     ---
@@ -85,4 +88,4 @@ Using `fr` as an example:
     <HomePage lang="fr" />
     ```
 
-Then `pnpm check && pnpm test && pnpm build`. Steps 1, 2 and 5 must stay in sync: `src/i18n/utils.test.ts` asserts that every file in `src/i18n/locales/` is registered in `ui`, that every locale in `ui` has a switcher label, and that no locale file has a key missing from `en.json` (a mistyped key would otherwise be silently ignored). The build emits one page per `src/pages/<locale>/index.astro` — a locale with a dictionary but no page file gets a switcher link that 404s.
+Then `pnpm check && pnpm test && pnpm build`. Steps 1, 2 and 6 must stay in sync: `src/i18n/utils.test.ts` asserts that every file in `src/i18n/locales/` is registered in `ui`, that every locale in `ui` has a switcher label, and that no locale file has a key missing from `en.json` (a mistyped key would otherwise be silently ignored). The build emits one page per `src/pages/<locale>/index.astro` — a locale with a dictionary but no page file gets a switcher link that 404s.

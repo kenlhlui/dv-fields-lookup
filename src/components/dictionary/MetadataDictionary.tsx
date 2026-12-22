@@ -9,10 +9,10 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import type { FacetDescriptions } from '@/data';
 import { plural, useTranslations, type Lang } from '@/i18n/utils';
-import { bestPracticeTiers } from '@/lib/bestPracticeTiers';
+import { bestPracticeTiers, countByPriority, getPriority, priorities } from '@/lib/bestPracticeTiers';
 import type { MetadataBlock, MetadataField } from '@/lib/metadata';
 import { createMetadataSearch, getVisibleFields, type SearchBlock } from '@/lib/search';
-import { parseFiltersFromUrl, serializeFilters } from '@/lib/urlFilters';
+import { parseFiltersFromUrl, serializeFilters, type View } from '@/lib/urlFilters';
 import { cn, toggleInSet } from '@/lib/utils';
 
 interface MetadataDictionaryProps {
@@ -26,8 +26,8 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
   const t = useTranslations(lang);
   const [query, setQuery] = useState('');
   const [blockFilter, setBlockFilter] = useState<ReadonlySet<string>>(new Set());
-  const [requiredOnly, setRequiredOnly] = useState(false);
-  const [bestPracticeFilter, setBestPracticeFilter] = useState<ReadonlySet<string>>(new Set());
+  const [priorityFilter, setPriorityFilter] = useState<ReadonlySet<string>>(new Set());
+  const [layout, setLayout] = useState<View>('glance');
   const [selected, setSelected] = useState<SelectedField | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
@@ -37,15 +37,21 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
   // Read filters from the URL after hydration. The page is pre-rendered without a URL, so reading
   // it during the first render would make the client HTML differ from the server HTML.
   useEffect(() => {
-    const { q, block, required, bestPractice } = parseFiltersFromUrl(
+    const {
+      q,
+      block,
+      required,
+      bestPractice,
+      view: urlView,
+    } = parseFiltersFromUrl(
       window.location.search,
       blocks.map((b) => b.id),
       bestPracticeTiers,
     );
     setQuery(q);
     setBlockFilter(new Set(block));
-    setRequiredOnly(required);
-    setBestPracticeFilter(new Set(bestPractice));
+    setPriorityFilter(new Set([...(required ? ['Required'] : []), ...bestPractice]));
+    setLayout(urlView);
   }, []);
 
   // Mirror the filters into the URL so the view can be shared or bookmarked. Declared after the read
@@ -55,19 +61,16 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
     const search = serializeFilters({
       q: query,
       block: [...blockFilter],
-      required: requiredOnly,
-      bestPractice: [...bestPracticeFilter],
+      required: priorityFilter.has('Required'),
+      bestPractice: bestPracticeTiers.filter((tier) => priorityFilter.has(tier)),
+      view: layout,
     });
     const url = `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`;
     window.history.replaceState(null, '', url);
-  }, [query, blockFilter, requiredOnly, bestPracticeFilter]);
+  }, [query, blockFilter, priorityFilter, layout]);
 
   function fieldFilter(field: MetadataField): boolean {
-    if (requiredOnly && !field.required) return false;
-    if (bestPracticeFilter.size > 0 && !(field.recommendation && bestPracticeFilter.has(field.recommendation))) {
-      return false;
-    }
-    return true;
+    return priorityFilter.size === 0 || priorityFilter.has(getPriority(field) ?? '');
   }
 
   function visible(results: SearchBlock[]): SearchBlock[] {
@@ -79,6 +82,8 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
     return results.reduce((total, result) => total + getVisibleFields(result, fieldFilter).length, 0);
   }
 
+  const allFields = blocks.flatMap((block) => block.fields);
+  const shownPriorities = priorities.filter((priority) => priorityFilter.size === 0 || priorityFilter.has(priority));
   const visibleBlocks = visible(view.blocks);
   const visibleSimilarBlocks = visible(view.similarBlocks);
   const isEmpty = visibleBlocks.length === 0 && visibleSimilarBlocks.length === 0;
@@ -105,7 +110,7 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
   const emptyMessage = view.isSearching
     ? t('search.emptyQuery', { query: view.normalizedQuery })
     : t('search.emptyFilters');
-  const hasActiveFilters = query || blockFilter.size > 0 || requiredOnly || bestPracticeFilter.size > 0;
+  const hasActiveFilters = query || blockFilter.size > 0 || priorityFilter.size > 0;
 
   // While searching, exact and similar results each get their own labelled section and heading, so the
   // layout stays the same whether or not similar matches exist, and screen-reader users navigating by
@@ -130,6 +135,8 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
         onSelectField={selectField}
         fieldFilter={fieldFilter}
         lang={lang}
+        view={layout}
+        shownPriorities={shownPriorities}
         {...options}
       />
     ));
@@ -143,8 +150,7 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
   function clearSearch() {
     setQuery('');
     setBlockFilter(new Set());
-    setRequiredOnly(false);
-    setBestPracticeFilter(new Set());
+    setPriorityFilter(new Set());
     searchInputRef.current?.focus();
   }
 
@@ -177,6 +183,32 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
           )}
         </div>
         <div className="space-y-1">
+          <p className="text-md font-medium text-muted-foreground">{t('facet.priority')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t('tier.Required')}: {facetDescriptions.required}
+          </p>
+          {/* ponytail: static, repo-authored yaml, not user input — safe to render as HTML */}
+          <p
+            className="text-sm text-muted-foreground"
+            dangerouslySetInnerHTML={{ __html: facetDescriptions.bestPractice }}
+          />
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('facet.filterByPriority')}>
+            {priorities.map((priority) => (
+              <Button
+                key={priority}
+                type="button"
+                variant={priorityFilter.has(priority) ? 'default' : 'outline'}
+                size="sm"
+                aria-pressed={priorityFilter.has(priority)}
+                onClick={() => setPriorityFilter((current) => toggleInSet(current, priority))}
+              >
+                {t(`tier.${priority}`)} <span className="font-normal">{countByPriority(allFields, priority)}</span>
+              </Button>
+            ))}
+          </div>
+        </div>
+        <Separator />
+        <div className="space-y-1">
           <p className="text-md font-medium text-muted-foreground">{t('facet.metadataBlock')}</p>
           <p className="text-sm text-muted-foreground">{facetDescriptions.metadataBlock}</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('facet.filterByBlock')}>
@@ -194,48 +226,25 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
             ))}
           </div>
         </div>
-        <Separator />
-        <div className="space-y-1">
-          <p className="text-md font-medium text-muted-foreground">{t('facet.required')}</p>
-          <p className="text-sm text-muted-foreground">{facetDescriptions.required}</p>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t('facet.filterByRequired')}>
-            <Button
-              type="button"
-              variant={requiredOnly ? 'default' : 'outline'}
-              size="sm"
-              aria-pressed={requiredOnly}
-              onClick={() => setRequiredOnly((current) => !current)}
-            >
-              {t('facet.required')}
-            </Button>
-          </div>
-        </div>
-        <Separator />
-        <div className="space-y-1">
-          <p className="text-md font-medium text-muted-foreground">{t('facet.bestPractice')}</p>
-          {/* ponytail: static, repo-authored yaml, not user input — safe to render as HTML */}
-          <p
-            className="text-sm text-muted-foreground"
-            dangerouslySetInnerHTML={{ __html: facetDescriptions.bestPractice }}
-          />
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t('facet.filterByBestPractice')}>
-            {bestPracticeTiers.map((tier) => (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+            {isEmpty ? emptyMessage : summary}
+          </p>
+          <div className="flex gap-1 rounded-lg border p-1" role="group" aria-label={t('view.label')}>
+            {(['glance', 'cards'] as const).map((option) => (
               <Button
-                key={tier}
+                key={option}
                 type="button"
-                variant={bestPracticeFilter.has(tier) ? 'default' : 'outline'}
+                variant={layout === option ? 'default' : 'ghost'}
                 size="sm"
-                aria-pressed={bestPracticeFilter.has(tier)}
-                onClick={() => setBestPracticeFilter((current) => toggleInSet(current, tier))}
+                aria-pressed={layout === option}
+                onClick={() => setLayout(option)}
               >
-                {t(`tier.${tier}`)}
+                {t(`view.${option}`)}
               </Button>
             ))}
           </div>
         </div>
-        <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
-          {isEmpty ? emptyMessage : summary}
-        </p>
       </div>
 
       {/* The skip link's target. tabIndex -1 so focus actually lands here and the next Tab

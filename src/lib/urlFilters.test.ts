@@ -9,13 +9,14 @@ const bestPracticeTiers = ['Recommended', 'Optional'] as const;
 
 describe('parseFiltersFromUrl', () => {
   it('parse query parameters correctly', () => {
-    const search = '?q=author&block=citation&block=geospatial&required=true&bestPractice=Recommended';
+    const search = '?q=author&block=citation&block=geospatial&required=true&bestPractice=Recommended&view=cards';
     const result = parseFiltersFromUrl(search, blockIds, bestPracticeTiers);
     expect(result).toEqual({
       q: 'author',
       block: ['citation', 'geospatial'],
       required: true,
       bestPractice: ['Recommended'],
+      view: 'cards',
     });
   });
 
@@ -27,6 +28,7 @@ describe('parseFiltersFromUrl', () => {
       block: ['citation'],
       required: false,
       bestPractice: [],
+      view: 'glance',
     });
   });
 
@@ -38,18 +40,27 @@ describe('parseFiltersFromUrl', () => {
       block: [],
       required: false,
       bestPractice: [],
+      view: 'glance',
     });
   });
 });
 
 describe('serializeFilters', () => {
   it('writes every filter and encodes spaces as +', () => {
-    const filters: UrlQuery = { q: 'author name', block: ['citation'], required: true, bestPractice: ['Recommended'] };
-    expect(serializeFilters(filters)).toBe('q=author+name&block=citation&required=true&bestPractice=Recommended');
+    const filters: UrlQuery = {
+      q: 'author name',
+      block: ['citation'],
+      required: true,
+      bestPractice: ['Recommended'],
+      view: 'cards',
+    };
+    expect(serializeFilters(filters)).toBe(
+      'q=author+name&block=citation&required=true&bestPractice=Recommended&view=cards',
+    );
   });
 
   it('returns an empty string when no filters are set', () => {
-    const filters: UrlQuery = { q: '', block: [], required: false, bestPractice: [] };
+    const filters: UrlQuery = { q: '', block: [], required: false, bestPractice: [], view: 'glance' };
     expect(serializeFilters(filters)).toBe('');
   });
 
@@ -59,6 +70,7 @@ describe('serializeFilters', () => {
       block: ['citation', 'geospatial'],
       required: true,
       bestPractice: ['Recommended'],
+      view: 'cards',
     };
     expect(parseFiltersFromUrl(serializeFilters(filters), blockIds, bestPracticeTiers)).toEqual(filters);
   });

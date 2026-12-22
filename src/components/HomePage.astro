@@ -2,6 +2,7 @@
 import { marked } from 'marked';
 
 import InformationDialog from '@/components/InformationDialog';
+import Landing from '@/components/Landing.astro';
 import LanguageSwitcher from '@/components/LanguageSwitcher.astro';
 import MetadataDictionary from '@/components/dictionary/MetadataDictionary';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -60,29 +61,47 @@ const SiteBuiltOn = formatDate(new Date());
 	>
 		{t('a11y.skipToResults')}
 	</a>
-	<main class="mx-auto min-h-screen w-full max-w-[96rem] px-4 py-10 sm:px-6 lg:px-8">
-		<!-- Wraps the control cluster below the title on narrow screens; it is wider than it was
-		     before the language switcher, and squeezing the h1 instead reads badly on a phone. -->
-		<header class="mb-6 flex flex-wrap-reverse items-start justify-between gap-4">
-			<div class="min-w-0 max-w-3xl flex-1">
-				<p class="mb-3 text-xl font-semibold uppercase tracking-[0.18em] text-primary">
-					<a href={dataverseURL} target="_blank" rel="noopener noreferrer">
-						{dataverseName}
+	<main class="mx-auto min-h-screen w-full max-w-[96rem] px-4 pb-10 sm:px-6 lg:px-8">
+		<header class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b py-3">
+			<p class="font-semibold uppercase tracking-[0.18em] text-primary">
+				<a href={dataverseURL} target="_blank" rel="noopener noreferrer">
+					{dataverseName}
+				</a>
+			</p>
+			<div class="flex flex-wrap items-center gap-x-6 gap-y-1">
+				<nav aria-label={t('nav.sections')} class="flex flex-wrap gap-x-5 text-sm text-muted-foreground">
+					<a href="#read" class="py-1.5 hover:text-foreground">
+						{t('landing.readAField')}
 					</a>
-				</p>
-				<!-- Links to the page without its query string, so clicking the title clears the search and filters. -->
-				<h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-					<a href={Astro.url.pathname}>{t('site.title')}</a>
-				</h1>
-				<p class="mt-4 text-lg leading-8 text-muted-foreground">{t('site.description')}</p>
-			</div>
-			<div class="flex shrink-0 flex-wrap items-center justify-end gap-1">
-				<LanguageSwitcher lang={lang} />
-				<InformationDialog html={InformationHtml} lang={lang} client:load />
-				<ThemeToggle lang={lang} client:load />
+					<a href="#start" class="py-1.5 hover:text-foreground">
+						{t('landing.whereToStart')}
+					</a>
+					<a href="#find" class="py-1.5 hover:text-foreground">
+						{t('landing.find')}
+					</a>
+				</nav>
+				<div class="flex shrink-0 items-center gap-1">
+					<LanguageSwitcher lang={lang} />
+					<InformationDialog html={InformationHtml} lang={lang} client:load />
+					<ThemeToggle lang={lang} client:load />
+				</div>
 			</div>
 		</header>
-		<MetadataDictionary blocks={metadata} facetDescriptions={facetDescriptions} lang={lang} client:load />
+		<Landing blocks={metadata} lang={lang} />
+		<section id="find" aria-labelledby="find-heading" class="space-y-6 border-t py-12">
+			<h2 id="find-heading" class="text-3xl font-semibold tracking-tight">
+				{t('landing.find')}
+			</h2>
+			<MetadataDictionary blocks={metadata} facetDescriptions={facetDescriptions} lang={lang} client:load />
+		</section>
+		<script is:inline>
+			// A shared link that carries filters is about the results, so open at the lookup, not the introduction.
+			// Keep the names in sync with src/lib/urlFilters.ts.
+			const linkParams = new URLSearchParams(location.search);
+			if (!location.hash && ['q', 'block', 'required', 'bestPractice', 'view'].some((name) => linkParams.has(name))) {
+				document.getElementById('find').scrollIntoView({ behavior: 'instant' });
+			}
+		</script>
 	</main>
 	<Footer githubUrl={site.githubUrl}>
 		<p class="whitespace-pre-line">{t('site.footerText')}</p>

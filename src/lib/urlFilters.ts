@@ -1,8 +1,11 @@
+export type View = 'glance' | 'cards';
+
 export interface UrlQuery {
   q: string;
   block: string[];
   required: boolean;
   bestPractice: string[];
+  view: View;
 }
 
 export function parseFiltersFromUrl(
@@ -17,6 +20,7 @@ export function parseFiltersFromUrl(
     block: params.getAll('block').filter((id) => blockIds.includes(id)),
     required: params.get('required') === 'true',
     bestPractice: params.getAll('bestPractice').filter((tier) => bestPracticeTiers.includes(tier)),
+    view: params.get('view') === 'cards' ? 'cards' : 'glance',
   };
 }
 
@@ -33,6 +37,9 @@ export function serializeFilters(filters: UrlQuery): string {
   }
   for (const tier of filters.bestPractice) {
     params.append('bestPractice', tier);
+  }
+  if (filters.view === 'cards') {
+    params.set('view', 'cards');
   }
   return params.toString();
 }

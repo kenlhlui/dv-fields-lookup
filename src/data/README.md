@@ -14,7 +14,7 @@ zh-hk/                 translations; only the keys that differ from en/
 
 `src/lib/metadata.ts`'s `buildMetadata(metadataJson, overrides, blockDescriptions)` flattens it at runtime into the shape the app uses: compound fields become id-prefixed leaf entries (e.g. `author.authorName`), `metadata.overrides.yaml` (keyed by leaf field name) merges in curated `bestPracticeDefinition`/`recommendation`/`example`, and `block-descriptions.yaml` (keyed by block id) supplies block descriptions, which aren't part of the API response.
 
-`facet-descriptions.yaml` supplies the one-line blurbs shown under the "Required" and "Best practice" filters in `MetadataDictionary`. Unrelated to the API data — it is passed to the component as a prop, not merged through `buildMetadata`.
+`facet-descriptions.yaml` supplies the one-line blurbs shown with the priority and metadata block filters in `MetadataDictionary`. Unrelated to the API data — it is passed to the component as a prop, not merged through `buildMetadata`.
 
 ## How locales merge
 
@@ -28,7 +28,7 @@ English key order is preserved by the merge. That matters: `block-descriptions.y
 
 ## Do not translate `recommendation`
 
-`Required` / `Recommended` / `Optional` are canonical tokens, not display text. The best-practice filter buttons in `MetadataDictionary.tsx`, the badge colours in `FieldCard.tsx`, and the `!== 'Required'` check that hides a redundant badge all match on those exact English strings. Translating them in the YAML silently breaks filtering.
+`Required` / `Recommended` / `Optional` are canonical tokens, not display text. The priority filter buttons in `MetadataDictionary.tsx`, the columns in `FieldGlance.tsx`, the badge colours in `FieldCard.tsx`, and the `!== 'Required'` check that hides a redundant badge all match on those exact English strings. Translating them in the YAML silently breaks filtering.
 
 Keep them English in every locale and leave them out of translation files entirely. The visible labels come from the `tier.*` keys in [`src/i18n/locales/<locale>.json`](../i18n/locales/en.json), applied at render time by `tierLabel()`.
 

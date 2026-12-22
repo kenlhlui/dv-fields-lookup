@@ -28,7 +28,17 @@ export const metadataFieldSchema = z.object({
   type: nonempty.describe(
     'Dataverse `#datasetField fieldType`. One of `none`, `date`, `email`, `text`, `textbox`, `string`, `url`, `int`, `float`.',
   ),
-  required: z.boolean().describe('Dataverse `#datasetField required`. Whether a value must be supplied.'),
+  required: z
+    .boolean()
+    .describe(
+      'Dataverse `#datasetField required`. Whether a value must always be supplied. For a child of a compound field, the parent must be required too.',
+    ),
+  requiredWithParent: z
+    .boolean()
+    .optional()
+    .describe(
+      'Set when Dataverse requires this field but not its parent compound field, so a value must be supplied only once the parent is filled in.',
+    ),
   repeatable: z
     .boolean()
     .describe('Dataverse `#datasetField allowmultiples`. Whether the field may be entered more than once.'),
@@ -150,22 +160,22 @@ const rawMetadataSchema = z.object({
 // Compound fields (those with childFields) aren't emitted themselves; each child
 // becomes its own leaf entry, id-prefixed by the parent's name (e.g.
 // "author.authorName") to keep ids unique and traceable back to the raw field.
-function flattenRawField(field: RawField, id: string, parent?: string): MetadataField[] {
+function flattenRawField(field: RawField, id: string, parent?: RawField): MetadataField[] {
+  const parentOptional = parent !== undefined && !parent.isRequired;
   const own: MetadataField = {
     id,
     name: field.displayName,
-    ...(parent ? { parent } : {}),
+    ...(parent ? { parent: parent.displayName } : {}),
     definition: field.description,
     type: field.type,
-    required: field.isRequired,
+    required: field.isRequired && !parentOptional,
+    ...(field.isRequired && parentOptional ? { requiredWithParent: true } : {}),
     repeatable: field.multiple,
     ...(field.controlledVocabularyValues?.length ? { values: field.controlledVocabularyValues } : {}),
   };
 
   if (!field.childFields) return [own];
-  return Object.values(field.childFields).flatMap((child) =>
-    flattenRawField(child, `${id}.${child.name}`, field.displayName),
-  );
+  return Object.values(field.childFields).flatMap((child) => flattenRawField(child, `${id}.${child.name}`, field));
 }
 
 /** Builds validated MetadataBlock[] straight from the raw Dataverse API export, merging
@@ -207,4 +217,25 @@ export function countFields(blocks: MetadataBlock[]): number {
 
 export function getFieldPath(block: MetadataBlock, field: MetadataField): string[] {
   return [block.name, field.parent, field.name].filter((segment): segment is string => Boolean(segment));
+}
+
+export interface FieldGroup {
+  parent?: string;
+  fields: MetadataField[];
+}
+
+// Compound fields are flattened away in the data (each child becomes its own field), so their
+// children are regrouped here under the parent's display name — otherwise e.g. the four Author
+// sub-fields read as unrelated top-level fields. Fields keep their source order, which puts a
+// compound's children next to each other, so consecutive runs are all that need grouping.
+export function groupByParent(fields: MetadataField[]): FieldGroup[] {
+  return fields.reduce<FieldGroup[]>((groups, field) => {
+    const current = groups.at(-1);
+    if (current && current.parent === field.parent) {
+      current.fields.push(field);
+    } else {
+      groups.push({ parent: field.parent, fields: [field] });
+    }
+    return groups;
+  }, []);
 }

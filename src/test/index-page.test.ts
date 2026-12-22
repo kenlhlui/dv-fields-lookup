@@ -96,4 +96,22 @@ describe('index page', () => {
     expect(switcher).toMatch(/hreflang="zh-hk"[^>]*aria-current="page"/);
     expect(switcher).not.toContain('astro-island');
   });
+
+  it('introduces the lookup, with links that open it filtered', async () => {
+    const html = await renderIndex();
+
+    expect(html).toContain('How to read a field');
+    expect(html).toContain('Depositing a dataset');
+    expect(html).toContain('href="?required=true#find"');
+    expect(html).toContain('href="?block=geospatial#find"');
+    expect(html).toMatch(/<form action="#find"/);
+    expect(html).toMatch(/<section id="find"/);
+  });
+
+  it('uses the landing text of the page locale', async () => {
+    const html = await renderIndex('zh-hk/');
+
+    expect(html).toContain('存放數據集');
+    expect(html).not.toContain('Depositing a dataset');
+  });
 });

@@ -14,7 +14,8 @@ interface FieldCardProps {
   match?: FieldMatch;
   // Matched only with typo tolerance; labelled differently so it isn't read as an exact hit.
   similar?: boolean;
-  onSelect(opener: HTMLButtonElement): void;
+  // Omitted for the landing page's example cards, which then have no details button.
+  onSelect?(opener: HTMLButtonElement): void;
   lang: Lang;
   // One below its block or compound heading: h3/h4 normally, h4/h5 inside a match group.
   headingLevel?: 3 | 4 | 5;
@@ -58,6 +59,11 @@ export function FieldCard({ field, match, similar = false, onSelect, lang, headi
             <p className="text-xs font-medium text-[#cf222e] dark:text-[#f85149]">
               <span aria-hidden="true">* </span>
               {t('card.required')}
+            </p>
+          )}
+          {field.requiredWithParent && field.parent && (
+            <p className="text-xs font-medium text-[#cf222e] dark:text-[#f85149]">
+              {t('card.requiredWithParent', { parent: field.parent })}
             </p>
           )}
           {isMatch && (
@@ -104,16 +110,18 @@ export function FieldCard({ field, match, similar = false, onSelect, lang, headi
           </Badge>
         )}
       </CardContent>
-      <CardFooter className="justify-end">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={(event) => onSelect(event.currentTarget)}
-          aria-label={t('card.viewDetailsFor', { name: field.name })}
-        >
-          {t('card.viewDetails')}
-        </Button>
-      </CardFooter>
+      {onSelect && (
+        <CardFooter className="justify-end">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(event) => onSelect(event.currentTarget)}
+            aria-label={t('card.viewDetailsFor', { name: field.name })}
+          >
+            {t('card.viewDetails')}
+          </Button>
+        </CardFooter>
+      )}
     </Card>
   );
 }

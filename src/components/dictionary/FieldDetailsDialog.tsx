@@ -61,7 +61,11 @@ export function FieldDetailsDialog({ selected, onOpenChange, restoreFocusRef, la
             </div>
             <div>
               <dt className="font-medium text-muted-foreground">{t('details.required')}</dt>
-              <dd className="mt-1">{t(selected.field.required ? 'details.yes' : 'details.no')}</dd>
+              <dd className="mt-1">
+                {selected.field.requiredWithParent && selected.field.parent
+                  ? t('card.requiredWithParent', { parent: selected.field.parent })
+                  : t(selected.field.required ? 'details.yes' : 'details.no')}
+              </dd>
             </div>
             <div>
               <dt className="font-medium text-muted-foreground">{t('details.repeatable')}</dt>

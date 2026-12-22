@@ -165,6 +165,11 @@ function blockChip(name: string) {
   return within(screen.getByRole('group', { name: 'Filter by metadata block' })).getByRole('button', { name });
 }
 
+// Priority buttons also carry a field count, e.g. "Required 1".
+function priorityChip(name: string) {
+  return screen.getByRole('button', { name: new RegExp(`^${name} \\d+$`) });
+}
+
 describe('MetadataDictionary', () => {
   it('renders the full dictionary with an accessible search input and summary', () => {
     renderDictionary();
@@ -177,6 +182,7 @@ describe('MetadataDictionary', () => {
 
   it('narrows Citation to only its matching fields and marks both authoritative Fuse matches', async () => {
     const user = userEvent.setup();
+    window.history.replaceState(null, '', '/?view=cards');
     renderDictionary();
 
     await user.type(screen.getByLabelText('Search metadata fields'), 'ORCID');
@@ -194,6 +200,7 @@ describe('MetadataDictionary', () => {
 
   it('lists near-miss spellings in a separate similar matches section', async () => {
     const user = userEvent.setup();
+    window.history.replaceState(null, '', '/?view=cards');
     const contactBlocks: MetadataBlock[] = [
       {
         id: 'citation',
@@ -364,7 +371,7 @@ describe('MetadataDictionary', () => {
     const user = userEvent.setup();
     renderDictionary(facetBlocks);
 
-    const chip = screen.getByRole('button', { name: 'Required' });
+    const chip = priorityChip('Required');
     await user.click(chip);
 
     expect(chip).toHaveAttribute('aria-pressed', 'true');
@@ -383,7 +390,7 @@ describe('MetadataDictionary', () => {
     const user = userEvent.setup();
     renderDictionary(facetBlocks);
 
-    await user.click(screen.getByRole('button', { name: 'Optional' }));
+    await user.click(priorityChip('Optional'));
 
     expect(screen.getByRole('status')).toHaveTextContent('2 fields · 2 metadata blocks');
     expect(screen.getByText('Alpha Optional')).toBeInTheDocument();
@@ -400,16 +407,70 @@ describe('MetadataDictionary', () => {
     const user = userEvent.setup();
     renderDictionary(facetBlocks);
 
-    await user.click(screen.getByRole('button', { name: 'Required' }));
-    await user.click(screen.getByRole('button', { name: 'Recommended' }));
+    await user.click(blockChip('Beta Block'));
+    await user.click(priorityChip('Required'));
 
     expect(screen.getByRole('status')).toHaveTextContent('No metadata fields match the selected filters');
     const clearButton = screen.getByRole('button', { name: 'Clear filters' });
     await user.click(clearButton);
 
     expect(screen.getByRole('status')).toHaveTextContent('5 fields · 2 metadata blocks');
-    expect(screen.getByRole('button', { name: 'Required' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('button', { name: 'Recommended' })).toHaveAttribute('aria-pressed', 'false');
+    expect(priorityChip('Required')).toHaveAttribute('aria-pressed', 'false');
+    expect(blockChip('Beta Block')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows the fields of every selected priority, not only those matching all of them', async () => {
+    const user = userEvent.setup();
+    renderDictionary(facetBlocks);
+
+    await user.click(priorityChip('Required'));
+    await user.click(priorityChip('Recommended'));
+
+    expect(screen.getByRole('status')).toHaveTextContent('2 fields · 1 metadata block');
+    expect(screen.queryByRole('heading', { name: /^Optional/ })).not.toBeInTheDocument();
+  });
+
+  it('lists fields by priority at a glance, with unrated fields kept apart', () => {
+    renderDictionary(facetBlocks);
+    const alpha = within(screen.getByRole('region', { name: 'Alpha Block' }));
+    const beta = within(screen.getByRole('region', { name: 'Beta Block' }));
+
+    expect(alpha.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      'Required 1',
+      'Recommended 1',
+      'Optional 1',
+    ]);
+    expect(beta.getByRole('heading', { name: 'Required 0' })).toBeInTheDocument();
+    expect(beta.getByRole('heading', { name: 'No guidance 1' })).toBeInTheDocument();
+  });
+
+  it("groups a compound's children on one row and marks a conditionally required one", async () => {
+    const user = userEvent.setup();
+    const base = { definition: 'A field.', type: 'Text', required: false, repeatable: false, parent: 'Producer' };
+    renderDictionary([
+      {
+        id: 'citation',
+        name: 'Citation Metadata',
+        fields: [
+          {
+            ...base,
+            id: 'producer.name',
+            name: 'Producer Name',
+            recommendation: 'Recommended',
+            requiredWithParent: true,
+          },
+          { ...base, id: 'producer.affiliation', name: 'Producer Affiliation', recommendation: 'Recommended' },
+        ],
+      },
+    ]);
+
+    expect(within(screen.getByRole('region', { name: 'Citation Metadata' })).getByRole('listitem')).toHaveTextContent(
+      'Producer:NameRequired if you fill in ProducerAffiliation',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'View details for Producer Name' }));
+
+    expect(screen.getByRole('dialog', { name: 'Producer Name' })).toHaveTextContent('Required if you fill in Producer');
   });
 
   it('restores focus to the explicit details-button opener after an unfocused click', async () => {
@@ -434,7 +495,7 @@ describe('MetadataDictionary', () => {
     expect(screen.getByRole('status')).toHaveTextContent('5 個欄位 · 2 個元數據區塊');
 
     // The recommendation values in the data stay English; only the button label is translated.
-    await user.click(screen.getByRole('button', { name: '選填' }));
+    await user.click(priorityChip('選填'));
 
     expect(screen.getByRole('status')).toHaveTextContent('2 個欄位 · 2 個元數據區塊');
     expect(screen.getAllByRole('button', { name: /^睇詳情：.+/ }).length).toBe(2);
@@ -455,7 +516,7 @@ describe('MetadataDictionary URL filters', () => {
 
     expect(blockChip('Beta Block')).toHaveAttribute('aria-pressed', 'true');
     expect(blockChip('Alpha Block')).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('button', { name: 'Optional' })).toHaveAttribute('aria-pressed', 'true');
+    expect(priorityChip('Optional')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('1 field · 1 metadata block');
   });
 
@@ -463,8 +524,23 @@ describe('MetadataDictionary URL filters', () => {
     window.history.replaceState(null, '', '/?required=true');
     renderDictionary(facetBlocks);
 
-    expect(screen.getByRole('button', { name: 'Required' })).toHaveAttribute('aria-pressed', 'true');
+    expect(priorityChip('Required')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('1 field · 1 metadata block');
+  });
+
+  it('switches to cards and keeps the choice in the URL', async () => {
+    const user = userEvent.setup();
+    renderDictionary(facetBlocks);
+
+    await user.click(screen.getByRole('button', { name: 'Cards' }));
+
+    expect(window.location.search).toBe('?view=cards');
+    expect(screen.getByText('A recommended field.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'At a glance' }));
+
+    expect(window.location.search).toBe('');
+    expect(screen.queryByText('A recommended field.')).not.toBeInTheDocument();
   });
 
   it('ignores unknown block ids and tiers in the URL', () => {
@@ -498,8 +574,8 @@ describe('MetadataDictionary URL filters', () => {
     renderDictionary(facetBlocks);
 
     await user.click(blockChip('Beta Block'));
-    await user.click(screen.getByRole('button', { name: 'Required' }));
-    await user.click(screen.getByRole('button', { name: 'Optional' }));
+    await user.click(priorityChip('Required'));
+    await user.click(priorityChip('Optional'));
 
     expect(window.location.search).toBe('?block=beta&required=true&bestPractice=Optional');
 

@@ -20,7 +20,8 @@
 | `bestPracticeDefinition` | string | no | Definition from the Dataverse North Metadata Best Practices Guide. Not a Dataverse property. Rendered as markdown (links, emphasis, lists); headings render as plain text, so avoid `#`. |
 | `recommendation` | string | no | Guidance on when to fill the field in, e.g. `Required`, `Recommended`, `Optional`. Not a Dataverse property. |
 | `type` | string | yes | Dataverse `#datasetField fieldType`. One of `none`, `date`, `email`, `text`, `textbox`, `string`, `url`, `int`, `float`. |
-| `required` | boolean | yes | Dataverse `#datasetField required`. Whether a value must be supplied. |
+| `required` | boolean | yes | Dataverse `#datasetField required`. Whether a value must always be supplied. For a child of a compound field, the parent must be required too. |
+| `requiredWithParent` | boolean | no | Set when Dataverse requires this field but not its parent compound field, so a value must be supplied only once the parent is filled in. |
 | `repeatable` | boolean | yes | Dataverse `#datasetField allowmultiples`. Whether the field may be entered more than once. |
 | `example` | string | no | Sample value, for display only. Not a Dataverse property. |
 | `values` | string[] | no | Controlled vocabulary entries, i.e. the `#controlledVocabulary` values allowed when Dataverse `allowControlledVocabulary` is TRUE. |

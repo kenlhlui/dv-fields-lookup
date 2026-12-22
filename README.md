@@ -16,7 +16,9 @@ The audience of this tool is primarily:
 - Search the definitions of metadata fields and blocks in a Dataverse installation.
 - Full-text search across each field's added context, including best practices and examples.
 - Browse available metadata fields by block.
-- Filter fields by metadata block, required-only, and best practice tier (Recommended/Optional).
+- See each block's required, recommended and optional fields at a glance, or switch to detailed cards.
+- Filter fields by metadata block and priority (Required/Recommended/Optional).
+- An introduction to reading and choosing fields, written in Markdown in [`src/content/landing/`](src/content/landing/).
 - Share or bookmark a filtered view: the search and filters are kept in the page URL. See [URL parameters](docs/url-parameters.md).
 - Multi-language support. See [Internationalization](#internationalization).
 
