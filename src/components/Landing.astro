@@ -1,7 +1,5 @@
 ---
 import ReadAField from '@/components/ReadAField.astro';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { plural, useTranslations, type Lang } from '@/i18n/utils';
 import { countByPriority, getPriority, priorities, priorityColor } from '@/lib/bestPracticeTiers';
 import type { MetadataBlock } from '@/lib/metadata';
@@ -31,18 +29,6 @@ const asterisk = "before:translate-y-0.5 before:text-background before:content-[
 			<a href={Astro.url.pathname}>{t('site.title')}</a>
 		</h1>
 		<p class="text-lg leading-8 text-muted-foreground">{t('site.description')}</p>
-		<!-- A plain GET form: the dictionary already reads ?q= on load. -->
-		<form action="#find" class="space-y-2">
-			<label for="landing-search" class="font-medium">
-				{t('search.label')}
-			</label>
-			<div class="flex gap-2">
-				<Input id="landing-search" name="q" type="search" className="h-10" />
-				<Button type="submit" className="h-10 px-4">
-					{t('landing.search')}
-				</Button>
-			</div>
-		</form>
 		<ul class="grid grid-cols-3 gap-3">
 			{priorities.map((priority) => (
 				<li class:list={['border-t-3 border-current pt-3', priorityColor[priority]]}>

@@ -107,7 +107,6 @@ describe('index page', () => {
     expect(html).toContain('href="?block=geospatial#find"');
     // Every field in this block is unrated, so the map leaves it out.
     expect(html).not.toContain('href="?block=journal#find"');
-    expect(html).toMatch(/<form action="#find"/);
     expect(html).toMatch(/<section id="find"/);
   });
 
