@@ -451,6 +451,27 @@ describe('MetadataDictionary', () => {
     expect(screen.getByRole('status')).toHaveTextContent('4 fields · 2 metadata blocks · 1 more in Cards');
   });
 
+  it('keeps a block without any priority fields at a glance, until a search or priority filter', async () => {
+    const user = userEvent.setup();
+    const [alpha, beta] = facetBlocks;
+    renderDictionary([alpha, { ...beta, fields: beta.fields.filter((field) => !field.recommendation) }]);
+    const betaRegion = () => screen.queryByRole('region', { name: 'Beta Block' });
+
+    expect(
+      within(betaRegion()!)
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['Required 0', 'Recommended 0', 'Optional 0']);
+    expect(screen.getByRole('status')).toHaveTextContent('3 fields · 2 metadata blocks · 1 more in Cards');
+
+    await user.click(priorityChip('Optional'));
+    expect(betaRegion()).not.toBeInTheDocument();
+
+    await user.click(priorityChip('Optional'));
+    await user.type(screen.getByLabelText('Search metadata fields'), 'Alpha');
+    expect(betaRegion()).not.toBeInTheDocument();
+  });
+
   it('points to Cards when a search matches only fields without a priority', async () => {
     const user = userEvent.setup();
     renderDictionary(facetBlocks);

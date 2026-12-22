@@ -78,6 +78,8 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
 
   function visible(results: SearchBlock[]): SearchBlock[] {
     const blockFiltered = blockFilter.size > 0 ? results.filter((result) => blockFilter.has(result.block.id)) : results;
+    // Browsing at a glance keeps a block with nothing to list, so people can see that it exists.
+    if (layout === 'glance' && priorityFilter.size === 0 && !view.isSearching) return blockFiltered;
     return blockFiltered.filter((result) => getVisibleFields(result, fieldFilter).length > 0);
   }
 
