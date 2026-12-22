@@ -10,7 +10,7 @@ The search text and every filter are kept in the page URL, so a filtered view ca
 | `block` | A metadata block's `name` from `src/data/metadata.json`, e.g. `citation`, `geospatial` | Yes | `block=citation&block=geospatial` |
 | `required` | `true` to show required fields | No | `required=true` |
 | `bestPractice` | A best practice tier: `Recommended` or `Optional` | Yes | `bestPractice=Recommended` |
-| `view` | `cards` for the card layout. Without it, fields are listed by name at a glance | No | `view=cards` |
+| `view` | `cards` for the card layout. Without it, fields that have a priority are listed by name at a glance | No | `view=cards` |
 
 Repeat `block` or `bestPractice` to select several values, the same as clicking several filter buttons. `required` and `bestPractice` are one priority filter: a field is shown if it has any of the selected priorities, so `required=true&bestPractice=Recommended` shows both the required and the recommended fields. A missing parameter means that filter is off, and a page with no filters has no query string at all.
 

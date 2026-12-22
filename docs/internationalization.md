@@ -10,7 +10,7 @@ The site ships English (`en`, served at `/`) and Traditional Chinese — Hong Ko
 | Site title, description, footer | Yes | `src/i18n/locales/<locale>.json` under the `site.*` keys |
 | Block, facet and best-practice descriptions | Yes | `src/data/<locale>/*.yaml` |
 | Acknowledgements dialog | Yes | `src/content/information.<locale>.md` |
-| Landing page text | Yes | `src/content/landing/<locale>/*.md` |
+| "How to read a field" popup | Yes | `src/content/landing/<locale>/read-a-field.md` |
 | Field names, definitions, controlled vocabulary | **No** | `src/data/metadata.json`, straight from the Dataverse API |
 | `recommendation` values (`Required`/`Recommended`/`Optional`) | **No** | Canonical tokens — see below |
 | Installation name and URLs | **No** | [`src/site.config.ts`](../src/site.config.ts) |
@@ -76,7 +76,7 @@ Using `fr` as an example:
 
     The imports are static on purpose: Astro compiles Markdown to HTML at build time, and a dynamic `import()` built from the locale name would opt out of that and leave the file unprocessed. Miss this step and `pnpm check` fails with `ts(7053)` on `HomePage.astro` — the new locale can't index `informationPages` — so it can't ship silently broken.
 
-5. Optionally create `src/content/landing/fr/` with any of `read-a-field.md`, `depositing.md` and `reviewing.md`. These are the landing page sections, plain Markdown, and need no registering. A file you leave out shows the English one. Links such as `?required=true#find` open the lookup filtered; see [URL parameters](url-parameters.md).
+5. Optionally create `src/content/landing/fr/read-a-field.md`, the text of the "How to read a field" popup. It's plain Markdown and needs no registering. Without it, the popup shows the English text.
 
 6. Create `src/pages/fr/index.astro`:
 

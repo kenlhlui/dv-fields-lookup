@@ -14,4 +14,4 @@ You can enter it more than once.
 
 ### Best practice
 
-Advice from the [Dataverse North Metadata Best Practices Guide](https://doi.org/10.5281/zenodo.5668945), either Recommended or Optional. Open a field's details for tips and an example. "No guidance" means the guide doesn't rate the field.
+Advice from the [Dataverse North Metadata Best Practices Guide](https://doi.org/10.5281/zenodo.5668945), either Recommended or Optional. Open a field's details for tips and an example. Fields the guide doesn't rate have no priority, so they appear only in Cards.

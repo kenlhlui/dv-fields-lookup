@@ -101,9 +101,12 @@ describe('index page', () => {
     const html = await renderIndex();
 
     expect(html).toContain('How to read a field');
-    expect(html).toContain('Depositing a dataset');
+    // The popup's text is built into the page, in a template until the popup opens.
+    expect(html).toContain('You can enter it more than once.');
     expect(html).toContain('href="?required=true#find"');
     expect(html).toContain('href="?block=geospatial#find"');
+    // Every field in this block is unrated, so the map leaves it out.
+    expect(html).not.toContain('href="?block=journal#find"');
     expect(html).toMatch(/<form action="#find"/);
     expect(html).toMatch(/<section id="find"/);
   });
@@ -111,7 +114,7 @@ describe('index page', () => {
   it('uses the landing text of the page locale', async () => {
     const html = await renderIndex('zh-hk/');
 
-    expect(html).toContain('存放數據集');
-    expect(html).not.toContain('Depositing a dataset');
+    expect(html).toContain('可以填寫多過一次。');
+    expect(html).not.toContain('You can enter it more than once.');
   });
 });

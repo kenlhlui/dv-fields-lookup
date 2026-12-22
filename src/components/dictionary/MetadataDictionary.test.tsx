@@ -29,6 +29,7 @@ const blocks: MetadataBlock[] = [
         type: 'Text',
         required: false,
         repeatable: true,
+        recommendation: 'Optional',
         example: 'https://orcid.org/0000-0002-1825-0097',
       },
       {
@@ -38,6 +39,7 @@ const blocks: MetadataBlock[] = [
         type: 'Controlled Vocabulary',
         required: false,
         repeatable: true,
+        recommendation: 'Optional',
         example: 'ORCID',
       },
       {
@@ -47,6 +49,7 @@ const blocks: MetadataBlock[] = [
         type: 'Text',
         required: false,
         repeatable: true,
+        recommendation: 'Optional',
         example: 'doi:10.1234/example',
       },
       {
@@ -56,6 +59,7 @@ const blocks: MetadataBlock[] = [
         type: 'Text',
         required: false,
         repeatable: true,
+        recommendation: 'Optional',
         example: 'DataCite',
       },
     ],
@@ -72,6 +76,7 @@ const blocks: MetadataBlock[] = [
         type: 'Text',
         required: false,
         repeatable: true,
+        recommendation: 'Optional',
         example: 'Chesapeake Bay',
       },
       {
@@ -81,6 +86,7 @@ const blocks: MetadataBlock[] = [
         type: 'Number',
         required: false,
         repeatable: false,
+        recommendation: 'Optional',
         example: '-77.5',
       },
     ],
@@ -383,7 +389,7 @@ describe('MetadataDictionary', () => {
     await user.click(chip);
 
     expect(chip).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('status')).toHaveTextContent('5 fields · 2 metadata blocks');
+    expect(screen.getByRole('status')).toHaveTextContent('4 fields · 2 metadata blocks · 1 more in Cards');
   });
 
   it('filters by best-practice tier and combines with the block facet', async () => {
@@ -414,7 +420,7 @@ describe('MetadataDictionary', () => {
     const clearButton = screen.getByRole('button', { name: 'Clear filters' });
     await user.click(clearButton);
 
-    expect(screen.getByRole('status')).toHaveTextContent('5 fields · 2 metadata blocks');
+    expect(screen.getByRole('status')).toHaveTextContent('4 fields · 2 metadata blocks · 1 more in Cards');
     expect(priorityChip('Required')).toHaveAttribute('aria-pressed', 'false');
     expect(blockChip('Beta Block')).toHaveAttribute('aria-pressed', 'false');
   });
@@ -430,7 +436,7 @@ describe('MetadataDictionary', () => {
     expect(screen.queryByRole('heading', { name: /^Optional/ })).not.toBeInTheDocument();
   });
 
-  it('lists fields by priority at a glance, with unrated fields kept apart', () => {
+  it('lists fields by priority at a glance, leaving out unrated ones', () => {
     renderDictionary(facetBlocks);
     const alpha = within(screen.getByRole('region', { name: 'Alpha Block' }));
     const beta = within(screen.getByRole('region', { name: 'Beta Block' }));
@@ -441,7 +447,22 @@ describe('MetadataDictionary', () => {
       'Optional 1',
     ]);
     expect(beta.getByRole('heading', { name: 'Required 0' })).toBeInTheDocument();
-    expect(beta.getByRole('heading', { name: 'No guidance 1' })).toBeInTheDocument();
+    expect(beta.queryByText('Beta Plain')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('4 fields · 2 metadata blocks · 1 more in Cards');
+  });
+
+  it('points to Cards when a search matches only fields without a priority', async () => {
+    const user = userEvent.setup();
+    renderDictionary(facetBlocks);
+
+    await user.type(screen.getByLabelText('Search metadata fields'), 'no best-practice recommendation');
+
+    expect(screen.getByRole('status')).toHaveTextContent('1 field without a priority, shown only in Cards');
+
+    await user.click(screen.getByRole('button', { name: 'Show in Cards' }));
+
+    expect(screen.getByRole('button', { name: 'View details for Beta Plain' })).toBeInTheDocument();
+    expect(document.getElementById('results')).toHaveFocus();
   });
 
   it("groups a compound's children on one row and marks a conditionally required one", async () => {
@@ -492,7 +513,7 @@ describe('MetadataDictionary', () => {
     renderDictionary(facetBlocks, 'zh-hk');
 
     expect(screen.getByLabelText('搵元數據欄位')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('5 個欄位 · 2 個元數據區塊');
+    expect(screen.getByRole('status')).toHaveTextContent('4 個欄位 · 2 個元數據區塊 · 另有 1 個喺「卡片」');
 
     // The recommendation values in the data stay English; only the button label is translated.
     await user.click(priorityChip('選填'));

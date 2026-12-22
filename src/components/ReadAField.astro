@@ -1,0 +1,43 @@
+---
+import type { MarkdownInstance } from 'astro';
+
+import { FieldCard } from '@/components/dictionary/FieldCard';
+import ReadAFieldDialog from '@/components/ReadAFieldDialog';
+import { defaultLang } from '@/i18n/ui';
+import type { Lang } from '@/i18n/utils';
+import type { MetadataBlock } from '@/lib/metadata';
+
+interface Props {
+	blocks: MetadataBlock[];
+	label: string;
+	class: string;
+	lang: Lang;
+}
+
+const { blocks, label, class: triggerClass, lang } = Astro.props;
+const fields = blocks.flatMap((block) => block.fields);
+
+// One file per locale; a locale without one falls back to English.
+const pages = import.meta.glob<MarkdownInstance<{}>>('/src/content/landing/*/read-a-field.md', { eager: true });
+const { Content } =
+	pages[`/src/content/landing/${lang}/read-a-field.md`] ?? pages[`/src/content/landing/${defaultLang}/read-a-field.md`];
+
+// Between them, these two show every label the text explains.
+const examples = [
+	fields.find((field) => field.required),
+	fields.find((field) => field.repeatable && field.recommendation === 'Recommended'),
+].filter((field) => field !== undefined);
+---
+
+<ReadAFieldDialog label={label} triggerClass={triggerClass} lang={lang} client:load>
+	<div class="grid items-start gap-x-8 gap-y-6 md:grid-cols-2">
+		<div class="space-y-4 p-px">
+			{examples.map((field) => (
+				<FieldCard field={field} lang={lang} />
+			))}
+		</div>
+		<div class="text-muted-foreground [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4 [&_h3]:mt-3 [&_h3]:border-t [&_h3]:pt-3 [&_h3]:font-semibold [&_h3]:text-foreground">
+			<Content />
+		</div>
+	</div>
+</ReadAFieldDialog>

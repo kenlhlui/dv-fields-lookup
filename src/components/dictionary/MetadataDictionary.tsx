@@ -30,6 +30,7 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
   const [layout, setLayout] = useState<View>('glance');
   const [selected, setSelected] = useState<SelectedField | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const metadataSearch = useMemo(() => createMetadataSearch(blocks), [blocks]);
   const view = useMemo(() => metadataSearch.search(query), [metadataSearch, query]);
@@ -70,7 +71,9 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
   }, [query, blockFilter, priorityFilter, layout]);
 
   function fieldFilter(field: MetadataField): boolean {
-    return priorityFilter.size === 0 || priorityFilter.has(getPriority(field) ?? '');
+    const priority = getPriority(field);
+    // At a glance sorts by priority, so a field without one is listed only in Cards.
+    return priorityFilter.size === 0 ? layout === 'cards' || !!priority : priorityFilter.has(priority ?? '');
   }
 
   function visible(results: SearchBlock[]): SearchBlock[] {
@@ -78,8 +81,8 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
     return blockFiltered.filter((result) => getVisibleFields(result, fieldFilter).length > 0);
   }
 
-  function countVisibleFields(results: SearchBlock[]): number {
-    return results.reduce((total, result) => total + getVisibleFields(result, fieldFilter).length, 0);
+  function countVisibleFields(results: SearchBlock[], filter = fieldFilter): number {
+    return results.reduce((total, result) => total + getVisibleFields(result, filter).length, 0);
   }
 
   const allFields = blocks.flatMap((block) => block.fields);
@@ -90,6 +93,16 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
 
   const fieldCount = countVisibleFields(visibleBlocks);
   const similarFieldCount = countVisibleFields(visibleSimilarBlocks);
+  // Matches At a glance leaves out, so a search for one says where it is instead of finding nothing.
+  const cardsOnlyCount =
+    layout === 'glance' && priorityFilter.size === 0
+      ? countVisibleFields(
+          [...view.blocks, ...view.similarBlocks].filter(
+            (result) => blockFilter.size === 0 || blockFilter.has(result.block.id),
+          ),
+          (field) => !getPriority(field),
+        )
+      : 0;
   // With only similar matches, "0 matching fields · 0 metadata blocks" would just be noise.
   const summary = [
     (fieldCount > 0 || similarFieldCount === 0) &&
@@ -104,12 +117,19 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
         fields: similarFieldCount,
         fieldWord: plural(t, similarFieldCount, 'count.field.one', 'count.field.other'),
       }),
+    cardsOnlyCount > 0 && t('summary.moreInCards', { fields: cardsOnlyCount }),
   ]
     .filter(Boolean)
     .join(' · ');
-  const emptyMessage = view.isSearching
+  let emptyMessage = view.isSearching
     ? t('search.emptyQuery', { query: view.normalizedQuery })
     : t('search.emptyFilters');
+  if (cardsOnlyCount > 0) {
+    emptyMessage = t('summary.cardsOnly', {
+      fields: cardsOnlyCount,
+      fieldWord: plural(t, cardsOnlyCount, 'count.field.one', 'count.field.other'),
+    });
+  }
   const hasActiveFilters = query || blockFilter.size > 0 || priorityFilter.size > 0;
 
   // While searching, exact and similar results each get their own labelled section and heading, so the
@@ -152,6 +172,12 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
     setBlockFilter(new Set());
     setPriorityFilter(new Set());
     searchInputRef.current?.focus();
+  }
+
+  function showCards() {
+    setLayout('cards');
+    // The button that was clicked goes away, so keep focus at the results it brings up.
+    resultsRef.current?.focus();
   }
 
   return (
@@ -249,7 +275,12 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
 
       {/* The skip link's target. tabIndex -1 so focus actually lands here and the next Tab
           continues into the block nav or first result; it's a container, so no ring. */}
-      <div id="results" tabIndex={-1} className="outline-none xl:grid xl:grid-cols-[14rem_minmax(0,1fr)] xl:gap-8">
+      <div
+        ref={resultsRef}
+        id="results"
+        tabIndex={-1}
+        className="outline-none xl:grid xl:grid-cols-[14rem_minmax(0,1fr)] xl:gap-8"
+      >
         <BlockNav
           blocks={visibleBlocks.map((result) => result.block)}
           similarMatches={visibleSimilarBlocks.length > 0}
@@ -260,12 +291,20 @@ export default function MetadataDictionary({ blocks, facetDescriptions, lang }: 
           {isEmpty ? (
             <div className="rounded-lg border p-6">
               <p>{emptyMessage}</p>
-              <p className="text-muted-foreground">
-                {view.isSearching ? t('search.emptyQueryHint') : t('search.emptyFiltersHint')}
-              </p>
-              <Button className="mt-4" variant="outline" onClick={clearSearch}>
-                {view.isSearching ? t('search.clearSearch') : t('search.clearFilters')}
-              </Button>
+              {cardsOnlyCount > 0 ? (
+                <Button className="mt-4" variant="outline" onClick={showCards}>
+                  {t('view.showCards')}
+                </Button>
+              ) : (
+                <>
+                  <p className="text-muted-foreground">
+                    {view.isSearching ? t('search.emptyQueryHint') : t('search.emptyFiltersHint')}
+                  </p>
+                  <Button className="mt-4" variant="outline" onClick={clearSearch}>
+                    {view.isSearching ? t('search.clearSearch') : t('search.clearFilters')}
+                  </Button>
+                </>
+              )}
             </div>
           ) : (
             <div className="space-y-12">

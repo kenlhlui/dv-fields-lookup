@@ -3,6 +3,7 @@ import { marked } from 'marked';
 
 import InformationDialog from '@/components/InformationDialog';
 import Landing from '@/components/Landing.astro';
+import ReadAField from '@/components/ReadAField.astro';
 import LanguageSwitcher from '@/components/LanguageSwitcher.astro';
 import MetadataDictionary from '@/components/dictionary/MetadataDictionary';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -69,17 +70,17 @@ const SiteBuiltOn = formatDate(new Date());
 				</a>
 			</p>
 			<div class="flex flex-wrap items-center gap-x-6 gap-y-1">
-				<nav aria-label={t('nav.sections')} class="flex flex-wrap gap-x-5 text-sm text-muted-foreground">
-					<a href="#read" class="py-1.5 hover:text-foreground">
-						{t('landing.readAField')}
-					</a>
-					<a href="#start" class="py-1.5 hover:text-foreground">
-						{t('landing.whereToStart')}
-					</a>
+				<div class="flex flex-wrap gap-x-5 text-sm text-muted-foreground">
+					<ReadAField
+						blocks={metadata}
+						label={t('landing.readAField')}
+						class="cursor-pointer py-1.5 hover:text-foreground"
+						lang={lang}
+					/>
 					<a href="#find" class="py-1.5 hover:text-foreground">
 						{t('landing.find')}
 					</a>
-				</nav>
+				</div>
 				<div class="flex shrink-0 items-center gap-1">
 					<LanguageSwitcher lang={lang} />
 					<InformationDialog html={InformationHtml} lang={lang} client:load />
